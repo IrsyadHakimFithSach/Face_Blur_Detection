@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Downloaded model files (fetched at runtime)
+models/
+*.onnx
+*.part
+
+# App outputs
+screenshots/
+docs/preview*.png
+
+# Subagent-driven-development scratch (ledger, briefs, diffs)
+.superpowers/
+
+# OS / editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,7 @@
+# IMPORTANT: do NOT also install `opencv-python-headless`. Having both
+# opencv-python and opencv-python-headless installed makes them overwrite
+# each other's `cv2` module and causes unpredictable behavior. This is a
+# GUI app, so it needs the regular (non-headless) build.
+opencv-python>=4.8
+numpy
+Pillow
