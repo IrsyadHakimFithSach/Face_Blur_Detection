@@ -1,169 +1,74 @@
-# Real-Time Face Blur
+# ✌️ Peace Sign Blur Camera
 
-A Python desktop application that streams your webcam feed and automatically detects and blurs faces in real time.
+Webcam real-time yang mendeteksi gesture **peace sign (✌️)** lewat MediaPipe, lalu
+mem-blur seluruh frame secara bertahap. Angkat peace sign → frame nge-blur halus
+sampai 100%; turunkan tangan → blur balik ke 0%. Mendukung hingga 2 tangan.
 
----
+Transisi blur berbasis **waktu (delta-time)**, jadi kecepatannya konsisten apa pun FPS-nya.
 
-## Features
+## Fitur
 
-- Live webcam feed rendered at up to ~67 FPS (15 ms update interval)
-- Face detection via pre-trained **YuNet** DNN (robust to angled/turned faces),
-  with automatic fallback to Haar Cascade if the model can't be downloaded
-- Temporal smoothing/persistence to remove detection flicker
-- Soft-edged **elliptical** blur (feathered, natural-looking)
-- Adjustable Gaussian blur strength (kernel 5–99, odd values only)
-- Toggle blur on/off without stopping the camera
-- Optional green bounding-box overlay around detected faces
-- Multi-camera support (Camera 0 / 1 / 2 selector)
-- One-click screenshot capture with timestamped filename
-- FPS counter and live face-count display
-- Graceful shutdown: camera released cleanly on window close
-
----
+- Deteksi peace sign 1–2 tangan via MediaPipe `HandLandmarker` (Tasks API)
+- Gaussian blur bertahap (ramp up/down) — default **0.5 detik** ke blur penuh
+- HUD: persentase blur, jumlah tangan, indikator "Peace!"
+- Toggle overlay skeleton tangan, mirror view yang natural
 
 ## Requirements
 
-- Python 3.8+
-- A connected webcam
+- Python 3.10+ (diuji di 3.12)
+- Webcam
 
-### Python packages
+## Instalasi
 
+```bash
+git clone <repo-url>
+cd FotokitaBlur
+
+python -m venv .venv
+.venv\Scripts\activate        # Windows
+# source .venv/bin/activate   # macOS/Linux
+
+pip install -r requirements.txt
 ```
-opencv-python
-numpy
-Pillow
-```
 
----
-
-## Installation
-
-1. **Clone or download** this folder onto your machine.
-
-2. **Create a virtual environment** (recommended):
-
-   ```bash
-   python -m venv .venv
-   # Windows
-   .venv\Scripts\activate
-   # macOS / Linux
-   source .venv/bin/activate
-   ```
-
-3. **Install dependencies**:
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-> Tkinter ships with the standard library on most platforms. If it is missing (some Linux distros), install it with:
-> `sudo apt install python3-tk`
-
----
-
-## Running the App
+## Menjalankan
 
 ```bash
 python main.py
 ```
 
----
+Saat pertama dijalankan, model `hand_landmarker.task` (~7.8 MB) otomatis ter-download.
 
-## Face detection model
+## Kontrol
 
-On first run the app downloads a small (~227 KB) pre-trained YuNet model to
-`models/face_detection_yunet_2023mar.onnx`. No training or datasets are needed.
+| Tombol | Aksi |
+|--------|------|
+| `L`    | Toggle overlay landmark/skeleton tangan |
+| `Q`    | Keluar |
 
-If you are offline and the download fails, the app automatically falls back to
-the built-in Haar Cascade detector (less accurate at angles) and the **Detector**
-field in the status bar shows `Haar` instead of `YuNet`.
-
----
-
-## Usage
-
-| Control | Description |
-|---|---|
-| **Start Camera** | Opens the webcam selected in the dropdown |
-| **Stop Camera** | Releases the webcam device |
-| **Camera 0 / 1 / 2** | Select which camera index to open |
-| **Face Blur: ON/OFF** | Toggle Gaussian blur over detected faces |
-| **Show Face Boxes** | Draw green rectangles around detected faces |
-| **Blur Strength slider** | Adjust kernel size (5–99); higher = stronger blur |
-| **Capture Screenshot** | Save current processed frame to `screenshots/` folder |
-
-Screenshots are saved as `screenshots/YYYY-MM-DD_HH-MM-SS.jpg`.
-
----
-
-## Project Structure
+## Cara kerja singkat
 
 ```
-face_blur_app/
-├── main.py            # Entry point
-├── camera.py          # CameraManager — threaded webcam capture
-├── face_detector.py   # FaceDetector — detection, blur, box drawing
-├── gui.py             # FaceBlurGUI — Tkinter UI and update loop
-├── theme.py           # Light-theme colours, fonts, apply_theme()
-├── requirements.txt
-└── README.md
+kamera → flip (mirror) → HandLandmarker → cek peace sign
+       → BlurController.update(peace)  (ramp berbasis waktu)
+       → GaussianBlur sesuai level     → HUD → tampilkan
 ```
 
----
+- **`hand_detector.py`** — `HandDetector`: wrap MediaPipe, fungsi murni `is_peace()`
+  (index+middle terangkat, ring+pinky ditekuk).
+- **`blur_controller.py`** — `BlurController`: state machine ramp up/down + Gaussian blur.
+- **`main.py`** — loop kamera, HUD, keyboard.
 
-## Troubleshooting
+Cek logika tanpa kamera:
 
-**Webcam not found / "Could not open camera 0"**
-- Make sure no other application (Zoom, Teams, etc.) is using the camera.
-- Try Camera 1 or Camera 2 in the selector if you have multiple devices.
-- On Linux, ensure your user is in the `video` group: `sudo usermod -aG video $USER` (then log out and back in).
-
-**Low FPS / laggy video**
-- Close other CPU-intensive applications.
-- Reduce the Blur Strength slider (larger kernels are slower).
-- Lower your system's webcam resolution if supported by your device.
-
-**Face not detected**
-- Improve lighting — Haar Cascades work best with even, frontal light.
-- Move closer to or further from the camera.
-- Ensure your face is roughly frontal (not in extreme profile).
-
-**Black screen after pressing Start**
-- Wait a moment; some cameras take 1–2 seconds to initialise.
-- Stop and restart the camera.
-
-**Tkinter not found (Linux)**
 ```bash
-sudo apt install python3-tk
+python hand_detector.py      # self-check is_peace()
+python blur_controller.py    # self-check ramp berbasis waktu
 ```
 
-**Weird OpenCV / `cv2` errors, or the GUI build acting up**
-- Do not install both `opencv-python` and `opencv-python-headless` — they overwrite
-  each other's `cv2` module. Keep only the regular build:
-  ```bash
-  pip uninstall -y opencv-python-headless
-  pip install "opencv-python>=4.8"
-  ```
+## Catatan
 
----
-
-## Dependencies
-
-| Package | Purpose |
-|---|---|
-| `opencv-python` | Webcam capture, Haar Cascade, image processing |
-| `numpy` | Frame array manipulation |
-| `Pillow` | BGR→RGB conversion and Tkinter-compatible image objects |
-
----
-
-## Future Improvements
-
-- Deep-learning face detector (DNN / MediaPipe) for higher accuracy
-- Multiple blur styles: pixelate, solid fill, emoji overlay
-- Recording mode: save processed video to a file
-- Face-tracking smoothing to reduce flicker between frames
-- Dark / light theme toggle
-- System-tray icon with quick on/off toggle
-- Support for RTSP / IP camera streams
-- Configurable detection parameters (scale factor, min neighbours) via settings panel
+- `mediapipe` modern (0.10.35) sudah membuang legacy API `mp.solutions`; project ini
+  pakai **Tasks API** (`HandLandmarker`). Landmark 21-titik tetap sama.
+- Ubah kecepatan blur di `main.py`: `BlurController(0.5, 0.5, 51)` → `(ramp_up, ramp_down, max_kernel)`.
+- Kamera default index `0`. Ganti `cv2.VideoCapture(0)` kalau pakai kamera lain.

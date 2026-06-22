@@ -1,22 +1,15 @@
 # Python
 __pycache__/
 *.py[cod]
-*.egg-info/
 .venv/
 venv/
+env/
 
-# Downloaded model files (fetched at runtime)
-models/
-*.onnx
-*.part
+# MediaPipe model — auto-downloads on first run, no need to commit
+hand_landmarker.task
 
-# App outputs
-screenshots/
-docs/preview*.png
-
-# Subagent-driven-development scratch (ledger, briefs, diffs)
-.superpowers/
-
-# OS / editor
+# IDE / OS
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db
